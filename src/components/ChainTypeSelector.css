@@ -1,0 +1,108 @@
+.chain-type-selector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.chain-type-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #e5e7eb;
+  margin: 0 0 0.5rem 0;
+}
+
+.chain-type-options {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.chain-type-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.25rem 1.5rem;
+  background: #1f2937;
+  border: 2px solid #374151;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-width: 160px;
+}
+
+.chain-type-option:hover {
+  border-color: #3b82f6;
+  background: #1e3a5f;
+}
+
+.chain-type-option:active {
+  transform: scale(0.98);
+}
+
+.chain-type-icons {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.chain-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: white;
+}
+
+.chain-icon.eth {
+  background: linear-gradient(135deg, #627eea 0%, #3c3c3d 100%);
+}
+
+.chain-icon.matic {
+  background: linear-gradient(135deg, #8247e5 0%, #6f3ff5 100%);
+}
+
+.chain-icon.arb {
+  background: linear-gradient(135deg, #28a0f0 0%, #1b6cb0 100%);
+}
+
+.chain-icon.sol {
+  background: linear-gradient(135deg, #9945ff 0%, #14f195 100%);
+  width: 40px;
+  height: 40px;
+  font-size: 0.75rem;
+}
+
+.chain-type-name {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #f3f4f6;
+}
+
+.chain-type-desc {
+  font-size: 0.75rem;
+  color: #9ca3af;
+}
+
+.chain-type-wallets {
+  font-size: 0.7rem;
+  color: #6b7280;
+  font-style: italic;
+}
+
+/* Responsive */
+@media (max-width: 400px) {
+  .chain-type-options {
+    flex-direction: column;
+  }
+
+  .chain-type-option {
+    width: 100%;
+  }
+}

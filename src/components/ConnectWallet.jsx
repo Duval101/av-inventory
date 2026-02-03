@@ -13,7 +13,7 @@ export function ConnectWallet({ redirectOnAuth = false, className = '' }) {
   const [selectedChainType, setSelectedChainType] = useState(null);
   const { isConnected: evmConnected } = useAccount();
   const { isConnected, chainType } = useUnifiedWallet();
-  const { isAuthenticated, isAuthenticating, authError, authenticate } = useAuth();
+  const { isAuthenticated, isAuthenticating, authError, authenticate, logout } = useAuth();
   const navigate = useNavigate();
 
   // Auto-authenticate when EVM wallet connects (Solana handled in SolanaWalletButton)
@@ -180,6 +180,14 @@ export function ConnectWallet({ redirectOnAuth = false, className = '' }) {
                       {account.displayBalance
                         ? ` (${account.displayBalance})`
                         : ''}
+                    </button>
+
+                    <button
+                      onClick={logout}
+                      type="button"
+                      className="connect-wallet-disconnect"
+                    >
+                      Disconnect
                     </button>
                   </div>
                 );

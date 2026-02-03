@@ -5,8 +5,8 @@ import { useEffect } from 'react';
 import './SolanaWalletButton.css';
 
 export function SolanaWalletButton({ onBack, className = '' }) {
-  const { connected, publicKey, disconnect } = useWallet();
-  const { isAuthenticated, isAuthenticating, authError, authenticate } = useAuth();
+  const { connected, publicKey } = useWallet();
+  const { isAuthenticated, isAuthenticating, authError, authenticate, logout } = useAuth();
 
   // Auto-authenticate when wallet connects
   useEffect(() => {
@@ -35,7 +35,7 @@ export function SolanaWalletButton({ onBack, className = '' }) {
           <div className="solana-address">
             {publicKey?.toBase58().slice(0, 4)}...{publicKey?.toBase58().slice(-4)}
           </div>
-          <button className="solana-disconnect-btn" onClick={disconnect}>
+          <button className="solana-disconnect-btn" onClick={logout}>
             Disconnect
           </button>
         </div>
@@ -45,7 +45,7 @@ export function SolanaWalletButton({ onBack, className = '' }) {
           <button className="solana-retry-btn" onClick={authenticate}>
             Retry Sign In
           </button>
-          <button className="solana-disconnect-btn" onClick={disconnect}>
+          <button className="solana-disconnect-btn" onClick={logout}>
             Disconnect
           </button>
         </div>

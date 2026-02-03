@@ -169,11 +169,14 @@ export function AuthProvider({ children }) {
     }
   }, [token, fetchUser]);
 
-  // Clear auth state when wallet disconnects
+  // Clear auth state when wallet disconnects externally
   useEffect(() => {
     if (!isConnected && token) {
-      // Wallet disconnected, but we still have a token
-      // Keep the token for now, user can reconnect
+      // Wallet disconnected from wallet app - clear auth state
+      localStorage.removeItem('wallet_token');
+      setToken(null);
+      setUser(null);
+      setSubscription(null);
     }
   }, [isConnected, token]);
 

@@ -92,6 +92,22 @@
   background: rgba(59, 130, 246, 0.3);
 }
 
+.connect-wallet-disconnect {
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid #ef4444;
+  border-radius: 8px;
+  cursor: pointer;
+  background: transparent;
+  color: #ef4444;
+  transition: all 0.2s ease;
+}
+
+.connect-wallet-disconnect:hover {
+  background: rgba(239, 68, 68, 0.15);
+}
+
 /* Wallet Status Component */
 .wallet-status {
   display: flex;

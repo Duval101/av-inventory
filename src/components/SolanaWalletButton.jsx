@@ -15,6 +15,12 @@ export function SolanaWalletButton({ onBack, className = '' }) {
     }
   }, [connected, publicKey, isAuthenticated, isAuthenticating, authenticate]);
 
+  // Handle disconnect/reset
+  const handleDisconnect = () => {
+    logout();
+    if (onBack) onBack();
+  };
+
   return (
     <div className={`solana-wallet-button-container ${className}`}>
       {!connected ? (
@@ -27,15 +33,20 @@ export function SolanaWalletButton({ onBack, className = '' }) {
           )}
         </>
       ) : isAuthenticating ? (
-        <button className="solana-status-btn" disabled>
-          Signing in...
-        </button>
+        <>
+          <button className="solana-status-btn" disabled>
+            Signing in...
+          </button>
+          <button className="solana-disconnect-btn" onClick={handleDisconnect}>
+            Cancel
+          </button>
+        </>
       ) : isAuthenticated ? (
         <div className="solana-connected-info">
           <div className="solana-address">
             {publicKey?.toBase58().slice(0, 4)}...{publicKey?.toBase58().slice(-4)}
           </div>
-          <button className="solana-disconnect-btn" onClick={logout}>
+          <button className="solana-disconnect-btn" onClick={handleDisconnect}>
             Disconnect
           </button>
         </div>
@@ -45,7 +56,7 @@ export function SolanaWalletButton({ onBack, className = '' }) {
           <button className="solana-retry-btn" onClick={authenticate}>
             Retry Sign In
           </button>
-          <button className="solana-disconnect-btn" onClick={logout}>
+          <button className="solana-disconnect-btn" onClick={handleDisconnect}>
             Disconnect
           </button>
         </div>

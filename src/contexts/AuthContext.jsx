@@ -149,18 +149,28 @@ export function AuthProvider({ children }) {
 
   // Logout - handles both EVM and Solana disconnection
   const logout = useCallback(() => {
+    // Clear auth state first
     localStorage.removeItem('wallet_token');
     setToken(null);
     setUser(null);
     setSubscription(null);
 
-    // Disconnect based on chain type
-    if (chainType === CHAIN_TYPES.SOLANA && solana.disconnect) {
-      solana.disconnect();
-    } else {
-      evmDisconnect();
+    // Disconnect both wallet types to ensure clean state
+    // (only one will actually be connected, but calling both is safe)
+    try {
+      if (solana.disconnect) {
+        solana.disconnect();
+      }
+    } catch (e) {
+      console.log('Solana disconnect:', e);
     }
-  }, [chainType, solana, evmDisconnect]);
+
+    try {
+      evmDisconnect();
+    } catch (e) {
+      console.log('EVM disconnect:', e);
+    }
+  }, [solana, evmDisconnect]);
 
   // Fetch user on token change
   useEffect(() => {

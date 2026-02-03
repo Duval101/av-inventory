@@ -35,7 +35,7 @@ export function ConnectWallet({ redirectOnAuth = false, className = '' }) {
     if (chainType === CHAIN_TYPES.SOLANA) {
       return (
         <div className={`connect-wallet ${className}`}>
-          <SolanaWalletButton />
+          <SolanaWalletButton onBack={() => setSelectedChainType(null)} />
         </div>
       );
     }

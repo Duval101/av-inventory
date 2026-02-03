@@ -1,16 +1,27 @@
 import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import { useAuth } from '../contexts/AuthContext';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import './SolanaWalletButton.css';
 
 export function SolanaWalletButton({ onBack, className = '' }) {
   const { connected, publicKey } = useWallet();
   const { isAuthenticated, isAuthenticating, authError, authenticate, logout } = useAuth();
 
-  // Auto-authenticate when wallet connects
+  // Track if we've attempted auth for this connection (prevents infinite retry loop)
+  const hasAttemptedAuth = useRef(false);
+
+  // Reset auth attempt tracking when wallet disconnects
   useEffect(() => {
-    if (connected && publicKey && !isAuthenticated && !isAuthenticating) {
+    if (!connected) {
+      hasAttemptedAuth.current = false;
+    }
+  }, [connected]);
+
+  // Auto-authenticate once when wallet connects
+  useEffect(() => {
+    if (connected && publicKey && !isAuthenticated && !isAuthenticating && !hasAttemptedAuth.current) {
+      hasAttemptedAuth.current = true;
       authenticate();
     }
   }, [connected, publicKey, isAuthenticated, isAuthenticating, authenticate]);

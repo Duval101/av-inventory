@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ConnectButton } from '@rainbow-me/rainbowkit';
 import { useAccount } from 'wagmi';
 import { useNavigate } from 'react-router-dom';
@@ -16,9 +16,20 @@ export function ConnectWallet({ redirectOnAuth = false, className = '' }) {
   const { isAuthenticated, isAuthenticating, authError, authenticate, logout } = useAuth();
   const navigate = useNavigate();
 
-  // Auto-authenticate when EVM wallet connects (Solana handled in SolanaWalletButton)
+  // Track if we've attempted auth for this connection (prevents infinite retry loop)
+  const hasAttemptedAuth = useRef(false);
+
+  // Reset auth attempt tracking when wallet disconnects
   useEffect(() => {
-    if (evmConnected && chainType === CHAIN_TYPES.EVM && !isAuthenticated && !isAuthenticating) {
+    if (!evmConnected) {
+      hasAttemptedAuth.current = false;
+    }
+  }, [evmConnected]);
+
+  // Auto-authenticate once when EVM wallet connects (Solana handled in SolanaWalletButton)
+  useEffect(() => {
+    if (evmConnected && chainType === CHAIN_TYPES.EVM && !isAuthenticated && !isAuthenticating && !hasAttemptedAuth.current) {
+      hasAttemptedAuth.current = true;
       authenticate();
     }
   }, [evmConnected, chainType, isAuthenticated, isAuthenticating, authenticate]);

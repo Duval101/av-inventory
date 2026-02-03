@@ -29,7 +29,8 @@ export function AuthProvider({ children }) {
   const [authError, setAuthError] = useState(null);
 
   // Check if user is authenticated with a wallet
-  const isAuthenticated = !!token && !!user;
+  // Requires: token + user data + wallet actually connected
+  const isAuthenticated = !!token && !!user && isConnected;
 
   // Fetch current user data
   const fetchUser = useCallback(async () => {

@@ -1,9 +1,9 @@
 import { Navigate } from 'react-router-dom';
-import { useAccount } from 'wagmi';
+import { useUnifiedWallet } from '../contexts/WalletContext';
 import { useAuth } from '../contexts/AuthContext';
 
 export function ProtectedRoute({ children }) {
-  const { isConnected } = useAccount();
+  const { isConnected } = useUnifiedWallet();
   const { isAuthenticated, isAuthenticating } = useAuth();
 
   // Show loading state while authenticating

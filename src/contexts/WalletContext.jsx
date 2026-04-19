@@ -1,18 +1,9 @@
 import { createContext, useContext, useMemo } from 'react';
-import { useAccount as useWagmiAccount, useChainId } from 'wagmi';
 import { useWallet as useSolanaWallet, useConnection } from '@solana/wallet-adapter-react';
-import { CHAIN_TYPES } from '../config/wallet';
 
 const WalletContext = createContext(null);
 
 export function WalletContextProvider({ children }) {
-  // EVM state from Wagmi
-  const {
-    address: evmAddress,
-    isConnected: evmConnected,
-  } = useWagmiAccount();
-  const evmChainId = useChainId();
-
   // Solana state from Wallet Adapter
   const {
     publicKey: solanaPublicKey,
@@ -24,41 +15,17 @@ export function WalletContextProvider({ children }) {
   const { connection: solanaConnection } = useConnection();
 
   const value = useMemo(() => {
-    // Determine active chain type - Solana takes precedence if both connected
-    // (edge case, but we need a deterministic choice)
-    let chainType = null;
-    if (solanaConnected && solanaPublicKey) {
-      chainType = CHAIN_TYPES.SOLANA;
-    } else if (evmConnected && evmAddress) {
-      chainType = CHAIN_TYPES.EVM;
-    }
-
-    // Unified address (base58 for Solana, hex for EVM)
-    const address = chainType === CHAIN_TYPES.SOLANA
-      ? solanaPublicKey?.toBase58()
-      : evmAddress;
-
-    // Unified connected state
-    const isConnected = evmConnected || solanaConnected;
-
-    // Network identifier (chain ID for EVM, 'solana' for Solana)
-    const networkId = chainType === CHAIN_TYPES.SOLANA
-      ? 'solana'
-      : evmChainId;
+    // Address in base58 format
+    const address = solanaConnected && solanaPublicKey
+      ? solanaPublicKey.toBase58()
+      : null;
 
     return {
       // Unified state
       address,
-      isConnected,
-      chainType,
-      networkId,
-
-      // EVM-specific (for components that need direct access)
-      evm: {
-        address: evmAddress,
-        isConnected: evmConnected,
-        chainId: evmChainId,
-      },
+      isConnected: solanaConnected,
+      chainType: solanaConnected ? 'solana' : null,
+      networkId: solanaConnected ? 'solana' : null,
 
       // Solana-specific
       solana: {
@@ -71,9 +38,6 @@ export function WalletContextProvider({ children }) {
       },
     };
   }, [
-    evmAddress,
-    evmConnected,
-    evmChainId,
     solanaPublicKey,
     solanaConnected,
     solanaSignMessage,

@@ -4,13 +4,13 @@ This file provides guidance to Claude Code when working with this repository. **
 
 ## Project Overview
 
-AV Inventory (avinventory.com) is a web-based asset management application for tracking audiovisual equipment. It features a modern React frontend with Web3 wallet integration and cryptocurrency-based subscription payments.
+AV Inventory (avinventory.com) is a web-based asset management application for tracking audiovisual equipment. It features a modern React frontend with Solana wallet integration and cryptocurrency-based subscription payments.
 
 **Key Features:**
-- Web3 wallet authentication (Sign-in with Ethereum AND Solana)
+- Web3 wallet authentication (Sign-in with Solana)
 - Full CRUD operations for AV equipment management
-- Cryptocurrency subscription payments (ETH, USDC, SOL, USDC-SPL)
-- Multi-network support (Ethereum, Polygon, Arbitrum, Solana)
+- Cryptocurrency subscription payments (SOL, USDC-SPL)
+- Solana network support
 
 ## Architecture
 
@@ -20,22 +20,16 @@ This repository contains only the frontend. The backend API is hosted separately
 **Tech Stack:**
 - React 19.2.0 with Vite 7.2.2
 - React Router DOM 7.13.0 (client-side routing)
-- Wagmi 2.19.5 + Viem 2.45.1 (EVM/Ethereum hooks)
-- RainbowKit 2.2.10 (EVM wallet connection UI)
 - Solana Wallet Adapter (Solana wallet integration)
-- TanStack React Query 5.90.20 (data fetching)
 
 ### Provider Hierarchy
 
 ```
 SolanaProviders (ConnectionProvider + WalletProvider + WalletModalProvider)
-  └── WagmiProvider (EVM config)
-        └── QueryClientProvider (TanStack React Query)
-              └── RainbowKitProvider (EVM wallet UI)
-                    └── WalletContextProvider (unified wallet abstraction)
-                          └── Router
-                                └── AuthProvider
-                                      └── Routes
+  └── WalletContextProvider (wallet state abstraction)
+        └── Router
+              └── AuthProvider
+                    └── Routes
 ```
 
 ### Project Structure
@@ -48,26 +42,24 @@ av-inventory/
 │   ├── App.css                     # App styles
 │   ├── index.css                   # Global styles
 │   ├── config/
-│   │   ├── wallet.js               # EVM wallet config + unified chain types
+│   │   ├── wallet.js               # Solana network constants
 │   │   └── solana.js               # Solana network config + wallet adapters
 │   ├── providers/
 │   │   └── SolanaProviders.jsx     # Solana provider wrapper
 │   ├── contexts/
-│   │   ├── AuthContext.jsx         # Multi-chain authentication (EVM + Solana)
-│   │   └── WalletContext.jsx       # Unified wallet abstraction layer
+│   │   ├── AuthContext.jsx         # Solana authentication
+│   │   └── WalletContext.jsx       # Wallet state abstraction
 │   ├── pages/
 │   │   ├── AVInventory.jsx         # Landing/home page
 │   │   ├── AVInventory.css         # Landing page styles
 │   │   ├── AVInventoryApp.jsx      # Main inventory app (protected)
 │   │   └── AVInventoryApp.css      # Inventory app styles
 │   └── components/
-│       ├── ConnectWallet.jsx       # Multi-chain wallet connection
+│       ├── ConnectWallet.jsx       # Wallet connection wrapper
 │       ├── ConnectWallet.css
-│       ├── ChainTypeSelector.jsx   # EVM vs Solana selection UI
-│       ├── ChainTypeSelector.css
-│       ├── SolanaWalletButton.jsx  # Solana-specific wallet button
+│       ├── SolanaWalletButton.jsx  # Solana wallet button
 │       ├── SolanaWalletButton.css
-│       ├── PaymentModal.jsx        # Multi-chain payment modal
+│       ├── PaymentModal.jsx        # Solana payment modal
 │       ├── PaymentModal.css
 │       ├── SubscriptionStatus.jsx  # Subscription display
 │       ├── SubscriptionStatus.css
@@ -102,14 +94,9 @@ npm run lint
 ## Environment Variables
 
 ```bash
-# Required for EVM wallets
-VITE_WALLETCONNECT_PROJECT_ID=<your-walletconnect-project-id>
-
 # Optional: Custom Solana RPC (defaults to public mainnet)
 VITE_SOLANA_RPC_URL=https://api.mainnet-beta.solana.com
 ```
-
-Get WalletConnect Project ID from: https://cloud.walletconnect.com
 
 ## Routes
 
@@ -120,56 +107,43 @@ Get WalletConnect Project ID from: https://cloud.walletconnect.com
 
 ## Key Components
 
-### WalletContext.jsx (NEW)
-Unified wallet abstraction layer that provides:
-- `address` - Current wallet address (hex for EVM, base58 for Solana)
+### WalletContext.jsx
+Wallet state abstraction layer that provides:
+- `address` - Current wallet address (base58 format)
 - `isConnected` - Boolean connection state
-- `chainType` - 'evm' or 'solana'
-- `networkId` - Chain ID for EVM or 'solana' for Solana
-- `evm` - EVM-specific state (address, chainId, isConnected)
+- `chainType` - Always 'solana' when connected
+- `networkId` - Always 'solana' when connected
 - `solana` - Solana-specific state (publicKey, signMessage, disconnect, connection)
 
 ### AuthContext.jsx
-Manages multi-chain wallet authentication:
-1. Fetch nonce from backend (includes chainType)
-2. Sign message with wallet:
-   - EVM: ECDSA signature via Wagmi's `signMessageAsync`
-   - Solana: Ed25519 signature via wallet adapter's `signMessage`
-3. Verify signature on server (sends chainType for correct verification)
+Manages Solana wallet authentication:
+1. Fetch nonce from backend (includes chainType: 'solana')
+2. Sign message with wallet (Ed25519 signature via wallet adapter's `signMessage`)
+3. Verify signature on server
 4. Receive and store JWT token
 
-Stores token in localStorage. Handles logout and token expiration for both chain types.
+Stores token in localStorage. Handles logout and token expiration.
 
-### ChainTypeSelector.jsx (NEW)
-UI component for choosing between EVM and Solana wallets:
-- Two-button selector with icons
-- Shows supported wallets for each chain type
-- Used in ConnectWallet when no wallet is connected
-
-### SolanaWalletButton.jsx (NEW)
-Solana-specific wallet connection component:
+### SolanaWalletButton.jsx
+Solana wallet connection component:
 - Wraps `WalletMultiButton` from Solana wallet adapter
 - Handles auto-authentication on connect
 - Shows connected address and disconnect button
 - Styled to match existing dark theme
 
 ### ConnectWallet.jsx
-Multi-chain wallet connection flow:
-1. If not connected: Show ChainTypeSelector
-2. If EVM selected: Show RainbowKit ConnectButton
-3. If Solana selected: Show SolanaWalletButton
-4. If connected: Show appropriate connected state based on chainType
+Wallet connection wrapper:
+- Renders SolanaWalletButton
+- Handles redirect on authentication if `redirectOnAuth` prop is true
 
 ### PaymentModal.jsx
-Multi-chain subscription payment:
-- Detects connected chain type automatically
-- EVM: ETH, MATIC, or USDC on Ethereum/Polygon/Arbitrum
-- Solana: SOL or USDC-SPL on Solana mainnet
-- Shows USDC-SPL token mint address when paying with Solana USDC
-- Transaction hash input adapts label (hash vs signature)
+Solana subscription payment:
+- SOL or USDC-SPL on Solana mainnet
+- Shows USDC-SPL token mint address when paying with USDC
+- Transaction signature input for verification
 
 ### ProtectedRoute.jsx
-Wraps routes requiring authentication. Works with both EVM and Solana auth.
+Wraps routes requiring authentication.
 
 ## API Endpoints
 
@@ -179,12 +153,10 @@ Wraps routes requiring authentication. Works with both EVM and Solana auth.
 
 ### Authentication
 ```
-POST /api/wallet/nonce      # Get nonce for signing (accepts chainType)
-POST /api/wallet/verify     # Verify signature, get JWT (accepts chainType)
+POST /api/wallet/nonce      # Get nonce for signing (chainType: 'solana')
+POST /api/wallet/verify     # Verify signature, get JWT (chainType: 'solana')
 GET  /api/wallet/me         # Get current user (requires auth)
 ```
-
-**Note:** Backend must handle both EVM (ECDSA) and Solana (Ed25519) signature verification.
 
 ### Devices (all require auth)
 ```
@@ -196,12 +168,12 @@ DELETE /api/devices/:id     # Delete device
 
 ### Subscriptions
 ```
-GET  /api/subscriptions/plans          # Get plans & payment wallets (EVM + Solana)
-POST /api/subscriptions/create         # Create subscription (accepts chainType)
-POST /api/subscriptions/verify-payment # Verify tx (accepts chainType for chain-specific verification)
+GET  /api/subscriptions/plans          # Get plans & payment wallet
+POST /api/subscriptions/create         # Create subscription (network: 'solana')
+POST /api/subscriptions/verify-payment # Verify tx (network: 'solana')
 ```
 
-**Note:** Backend should return `solanaPaymentWallet` in plans endpoint for Solana payments.
+**Note:** Backend should return `solanaPaymentWallet` in plans endpoint.
 
 ## Data Models
 
@@ -225,27 +197,17 @@ POST /api/subscriptions/verify-payment # Verify tx (accepts chainType for chain-
 | plan | string | starter, professional, enterprise |
 | status | string | active, pending, expired |
 | expires_at | timestamp | Expiration date |
-| network | string | ethereum, polygon, arbitrum, solana |
-| chainType | string | evm, solana |
+| network | string | solana |
+| chainType | string | solana |
 | amount | number | Price in USD |
 
-## Supported Networks & Tokens
-
-### EVM Networks
-- Ethereum (mainnet, chain ID: 1) - ETH, USDC
-- Polygon (chain ID: 137) - MATIC, USDC
-- Arbitrum (chain ID: 42161) - ETH, USDC
+## Supported Network & Tokens
 
 ### Solana Network
 - Solana Mainnet - SOL, USDC-SPL
 - USDC-SPL Token Mint: `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`
 
 ## Wallet Integration
-
-### EVM (via Wagmi + RainbowKit)
-- MetaMask, Rainbow, Coinbase Wallet, WalletConnect, etc.
-- ECDSA signatures for authentication
-- Chain switching supported
 
 ### Solana (via Solana Wallet Adapter)
 - Phantom, Solflare, Backpack, Ledger, Torus
@@ -270,18 +232,17 @@ POST /api/subscriptions/verify-payment # Verify tx (accepts chainType for chain-
 
 - JWT token-based authorization (Bearer token header)
 - Nonce-based wallet signature authentication
-- EVM: ECDSA (secp256k1) signature verification
 - Solana: Ed25519 signature verification
 - Protected routes require valid authentication
-- Wallet address consistency validation (handles both hex and base58)
+- Wallet address consistency validation (base58)
 
-## Backend Requirements (for Solana support)
+## Backend Requirements
 
 The backend (separate repo) needs:
 1. **Ed25519 signature verification** - Use `@solana/web3.js` or `tweetnacl`
 2. **Solana RPC queries** - For payment verification
-3. **chainType field** - In wallet/subscription APIs
-4. **Base58 address handling** - Alongside hex addresses
+3. **chainType field** - In wallet/subscription APIs (always 'solana')
+4. **Base58 address handling** - For Solana addresses
 5. **Solana payment wallet** - Return in /api/subscriptions/plans
 
 ## Important Notes
@@ -291,6 +252,24 @@ The backend (separate repo) needs:
 - API URL is determined by hostname (localhost vs production)
 - ESLint allows unused capitalized variables (component names)
 - Solana wallet adapter CSS is imported in SolanaProviders.jsx
+
+## Production Build Notes
+
+### Memory Requirements
+The production build requires significant memory due to Solana wallet adapter dependencies. If build fails with "JavaScript heap out of memory":
+
+```bash
+# Increase Node.js memory limit to 4GB
+NODE_OPTIONS="--max-old-space-size=4096" npm run build
+
+# Or for CI/CD environments, set environment variable:
+export NODE_OPTIONS="--max-old-space-size=4096"
+npm run build
+```
+
+### Build Warnings (Safe to Ignore)
+- `/*#__PURE__*/` annotation warnings from `ox` package - Rollup removes these automatically
+- Module externalization warnings for `crypto` and `stream` - Expected for browser builds
 
 ---
 
@@ -307,3 +286,20 @@ The backend (separate repo) needs:
   - Updated ConnectWallet with chain type selection flow
   - Updated PaymentModal for SOL and USDC-SPL payments
   - Updated wallet.js with CHAIN_TYPES and ALL_NETWORKS registry
+- **2026-02-03**: Fixed wallet connection cancel loop bug
+  - **Problem**: After selecting chain type (EVM/Solana) and canceling wallet connection, UI stayed stuck showing "Connect EVM Wallet" button instead of returning to chain selector
+  - **Solution**: Added modal close detection for both wallet types
+- **2026-02-05**: Removed EVM wallet support (Ethereum/Polygon/Arbitrum)
+  - **Removed packages**: @rainbow-me/rainbowkit, wagmi, viem, @tanstack/react-query
+  - **Deleted files**: ChainTypeSelector.jsx, ChainTypeSelector.css
+  - **Simplified components**:
+    - WalletContext.jsx - Solana-only state
+    - AuthContext.jsx - Solana Ed25519 signatures only
+    - ConnectWallet.jsx - Renders only SolanaWalletButton
+    - PaymentModal.jsx - Solana network only
+    - ProtectedRoute.jsx - Uses useUnifiedWallet
+    - SolanaWalletButton.jsx - Removed onBack prop
+    - App.jsx - Removed WagmiProvider, QueryClientProvider, RainbowKitProvider
+    - wallet.js - Minimal Solana constants only
+    - ConnectWallet.css - Removed EVM-specific styles
+  - **Provider hierarchy simplified**: SolanaProviders -> WalletContextProvider -> Router -> AuthProvider

@@ -1,7 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { useSignMessage, useDisconnect } from 'wagmi';
 import { useUnifiedWallet } from './WalletContext';
-import { CHAIN_TYPES } from '../config/wallet';
 
 const AuthContext = createContext(null);
 
@@ -15,12 +13,8 @@ export const API_URL = (() => {
 })();
 
 export function AuthProvider({ children }) {
-  // Unified wallet state (works for both EVM and Solana)
+  // Unified wallet state (Solana only)
   const { address, isConnected, chainType, solana } = useUnifiedWallet();
-
-  // EVM-specific hooks
-  const { signMessageAsync: evmSignMessage } = useSignMessage();
-  const { disconnect: evmDisconnect } = useDisconnect();
 
   const [token, setToken] = useState(() => localStorage.getItem('wallet_token'));
   const [user, setUser] = useState(null);
@@ -63,7 +57,7 @@ export function AuthProvider({ children }) {
     }
   }, [token]);
 
-  // Authenticate with wallet signature (supports both EVM and Solana)
+  // Authenticate with wallet signature (Solana Ed25519)
   const authenticate = useCallback(async () => {
     if (!address || !isConnected || !chainType) {
       setAuthError('Wallet not connected');
@@ -74,7 +68,7 @@ export function AuthProvider({ children }) {
     setAuthError(null);
 
     try {
-      // Step 1: Get nonce from server (include chainType for backend awareness)
+      // Step 1: Get nonce from server
       const nonceResponse = await fetch(`${API_URL}/wallet/nonce`, {
         method: 'POST',
         headers: {
@@ -82,7 +76,7 @@ export function AuthProvider({ children }) {
         },
         body: JSON.stringify({
           walletAddress: address,
-          chainType: chainType
+          chainType: 'solana'
         })
       });
 
@@ -92,25 +86,18 @@ export function AuthProvider({ children }) {
 
       const { nonce } = await nonceResponse.json();
 
-      // Step 2: Sign message with wallet (different methods for EVM vs Solana)
+      // Step 2: Sign message with Solana wallet (Ed25519)
       const message = `Sign this message to authenticate with AV Inventory.\n\nNonce: ${nonce}`;
-      let signature;
 
-      if (chainType === CHAIN_TYPES.SOLANA) {
-        // Solana: Ed25519 signature
-        if (!solana.signMessage) {
-          throw new Error('Solana wallet does not support message signing');
-        }
-        const encodedMessage = new TextEncoder().encode(message);
-        const signatureBytes = await solana.signMessage(encodedMessage);
-        // Convert Uint8Array to base64 for transmission
-        signature = btoa(String.fromCharCode(...signatureBytes));
-      } else {
-        // EVM: ECDSA signature via Wagmi
-        signature = await evmSignMessage({ message });
+      if (!solana.signMessage) {
+        throw new Error('Wallet does not support message signing');
       }
+      const encodedMessage = new TextEncoder().encode(message);
+      const signatureBytes = await solana.signMessage(encodedMessage);
+      // Convert Uint8Array to base64 for transmission
+      const signature = btoa(String.fromCharCode(...signatureBytes));
 
-      // Step 3: Verify signature on server (include chainType for correct verification)
+      // Step 3: Verify signature on server
       const verifyResponse = await fetch(`${API_URL}/wallet/verify`, {
         method: 'POST',
         headers: {
@@ -119,7 +106,7 @@ export function AuthProvider({ children }) {
         body: JSON.stringify({
           walletAddress: address,
           signature,
-          chainType: chainType
+          chainType: 'solana'
         })
       });
 
@@ -146,9 +133,9 @@ export function AuthProvider({ children }) {
     } finally {
       setIsAuthenticating(false);
     }
-  }, [address, isConnected, chainType, solana, evmSignMessage, fetchUser]);
+  }, [address, isConnected, chainType, solana, fetchUser]);
 
-  // Logout - handles both EVM and Solana disconnection
+  // Logout - disconnect Solana wallet
   const logout = useCallback(() => {
     // Clear auth state first
     localStorage.removeItem('wallet_token');
@@ -156,8 +143,7 @@ export function AuthProvider({ children }) {
     setUser(null);
     setSubscription(null);
 
-    // Disconnect both wallet types to ensure clean state
-    // (only one will actually be connected, but calling both is safe)
+    // Disconnect Solana wallet
     try {
       if (solana.disconnect) {
         solana.disconnect();
@@ -165,13 +151,7 @@ export function AuthProvider({ children }) {
     } catch (e) {
       console.log('Solana disconnect:', e);
     }
-
-    try {
-      evmDisconnect();
-    } catch (e) {
-      console.log('EVM disconnect:', e);
-    }
-  }, [solana, evmDisconnect]);
+  }, [solana]);
 
   // Fetch user on token change
   useEffect(() => {
@@ -194,26 +174,13 @@ export function AuthProvider({ children }) {
   // Check if stored wallet address matches connected address
   useEffect(() => {
     if (user && address) {
-      // Compare addresses (handle both hex and base58 formats)
-      const storedAddress = user.walletAddress;
-      const connectedAddress = address;
-
-      // Normalize comparison based on chain type
-      let addressesMatch = false;
-      if (chainType === CHAIN_TYPES.SOLANA) {
-        // Solana addresses are case-sensitive (base58)
-        addressesMatch = storedAddress === connectedAddress;
-      } else {
-        // EVM addresses are case-insensitive (hex)
-        addressesMatch = storedAddress.toLowerCase() === connectedAddress.toLowerCase();
-      }
-
-      if (!addressesMatch) {
+      // Solana addresses are case-sensitive (base58)
+      if (user.walletAddress !== address) {
         // Different wallet connected, clear auth
         logout();
       }
     }
-  }, [user, address, chainType, logout]);
+  }, [user, address, logout]);
 
   const value = {
     token,
@@ -226,7 +193,7 @@ export function AuthProvider({ children }) {
     logout,
     fetchUser,
     setSubscription,
-    chainType, // Expose chain type for components that need it
+    chainType,
   };
 
   return (

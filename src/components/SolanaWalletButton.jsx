@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useEffect, useRef } from 'react';
 import './SolanaWalletButton.css';
 
-export function SolanaWalletButton({ onBack, className = '' }) {
+export function SolanaWalletButton({ className = '' }) {
   const { connected, publicKey } = useWallet();
   const { isAuthenticated, isAuthenticating, authError, authenticate, logout } = useAuth();
 
@@ -26,23 +26,15 @@ export function SolanaWalletButton({ onBack, className = '' }) {
     }
   }, [connected, publicKey, isAuthenticated, isAuthenticating, authenticate]);
 
-  // Handle disconnect/reset
+  // Handle disconnect
   const handleDisconnect = () => {
     logout();
-    if (onBack) onBack();
   };
 
   return (
     <div className={`solana-wallet-button-container ${className}`}>
       {!connected ? (
-        <>
-          <WalletMultiButton className="solana-connect-btn" />
-          {onBack && (
-            <button className="solana-back-btn" onClick={onBack}>
-              Back to network selection
-            </button>
-          )}
-        </>
+        <WalletMultiButton className="solana-connect-btn" />
       ) : isAuthenticating ? (
         <>
           <button className="solana-status-btn" disabled>
